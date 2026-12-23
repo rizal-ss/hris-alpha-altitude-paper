@@ -1,0 +1,237 @@
+{% extends "hrd/base.html" %}
+
+
+{% block title %}
+Detail Karyawan - HRD
+{% endblock %}
+
+
+{% block content %}
+
+<!-- HEADER -->
+<div class="mb-4 d-flex flex-column flex-sm-row gap-3 align-items-sm-center justify-content-sm-between">
+
+    <div>
+        <h1 class="h3 fw-semibold mb-1">Detail Karyawan</h1>
+        <p class="text-secondary mb-0">Informasi lengkap data karyawan</p>
+    </div>
+
+    <a href="{% url 'hrd:employee_list' %}" class="btn btn-outline-secondary align-self-start">
+        Kembali
+    </a>
+
+</div>
+
+
+<div class="row g-4">
+
+    <!-- ===================== DATA KARYAWAN ===================== -->
+    <div class="col-12 col-xl-8">
+
+        <div class="card h-100">
+
+            <div class="card-header d-flex align-items-center gap-3">
+
+                <div class="avatar d-flex align-items-center justify-content-center flex-shrink-0">
+                    {{ employee.name|first|upper }}
+                </div>
+
+                <div class="lh-sm min-w-0">
+                    <h2 class="h5 fw-semibold mb-1 text-break">{{ employee.name }}</h2>
+                    <small class="text-secondary">NIK: {{ employee.nik }}</small>
+                </div>
+
+            </div>
+
+            <div class="card-body">
+
+                <div class="row g-4">
+
+                    <div class="col-12 col-sm-6">
+                        <div class="text-secondary small mb-1">Departemen</div>
+                        <div class="fw-medium text-break">{{ employee.department }}</div>
+                    </div>
+
+                    <div class="col-12 col-sm-6">
+                        <div class="text-secondary small mb-1">Jabatan</div>
+                        <div class="fw-medium text-break">{{ employee.position }}</div>
+                    </div>
+
+                    <div class="col-12 col-sm-6">
+                        <div class="text-secondary small mb-1">Tanggal Masuk</div>
+                        <div class="fw-medium">{{ employee.join_date|date:"d/m/Y" }}</div>
+                    </div>
+
+                    <div class="col-12 col-sm-6">
+                        <div class="text-secondary small mb-1">Status Pernikahan</div>
+                        <div class="fw-medium">{{ employee.get_marital_status_display }}</div>
+                    </div>
+
+                    <div class="col-12 col-sm-6">
+                        <div class="text-secondary small mb-1">Jumlah Anak</div>
+                        <div class="fw-medium">{{ employee.number_of_children }}</div>
+                    </div>
+
+                    <div class="col-12 col-sm-6">
+                        <div class="text-secondary small mb-1">Status PTKP</div>
+                        <div class="fw-medium">{{ employee.ptkp_status }}</div>
+                    </div>
+
+                    <div class="col-12 col-sm-6">
+                        <div class="text-secondary small mb-1">Username Login</div>
+                        <div class="fw-medium text-break">{{ employee.user.username }}</div>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- ===================== CUTI TAHUN BERJALAN ===================== -->
+    <div class="col-12 col-xl-4">
+
+        <div class="card h-100">
+
+            <div class="card-body">
+
+                <div class="d-flex align-items-start justify-content-between gap-3">
+
+                    <div>
+                        <p class="text-secondary fw-medium small mb-2">Sisa Cuti</p>
+                        <p class="display-6 fw-semibold text-success mb-1">{{ remaining_leave_days }}</p>
+                        <small class="text-secondary">hari tersisa</small>
+                    </div>
+
+                    <div class="stat-icon d-flex align-items-center justify-content-center">
+                        <i class="bi bi-calendar-check"></i>
+                    </div>
+
+                </div>
+
+                <p class="small text-secondary mt-3 mb-0">
+                    Cuti Tahun {{ current_year }}. Ringkasan penggunaan cuti karyawan pada tahun berjalan.
+                </p>
+
+                <div class="row g-3 border-top mt-3 pt-3">
+
+                    <div class="col-6">
+                        <div class="text-secondary small mb-1">Total Cuti</div>
+                        <div class="fw-semibold">{{ total_leave_days }} hari</div>
+                    </div>
+
+                    <div class="col-6">
+                        <div class="text-secondary small mb-1">Cuti Terpakai</div>
+                        <div class="fw-semibold">{{ used_leave_days }} hari</div>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- ===================== KONTRAK ===================== -->
+    <div class="col-12 col-md-6">
+
+        <div class="card h-100">
+
+            <div class="card-header d-flex align-items-center gap-3">
+                <div class="section-icon d-flex align-items-center justify-content-center">
+                    <i class="bi bi-file-earmark-text"></i>
+                </div>
+                <div class="lh-sm">
+                    <h2 class="h6 fw-semibold mb-1">Data Kontrak</h2>
+                    <small class="text-secondary">Status kontrak kerja.</small>
+                </div>
+            </div>
+
+            {% with contract=employee.contracts.last %}
+
+                <div class="card-body">
+
+                    <div class="row g-4">
+
+                        <div class="col-12 col-sm-6">
+                            <div class="text-secondary small mb-1">Status Kontrak</div>
+                            {% if contract %}
+                                <div class="fw-medium">{{ contract.get_status_display }}</div>
+                            {% else %}
+                                <div class="text-secondary">-</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-12 col-sm-6">
+                            <div class="text-secondary small mb-1">Masa Berakhir Kontrak</div>
+                            {% if contract and contract.end_date %}
+                                <div class="fw-medium">{{ contract.end_date|date:"d/m/Y" }}</div>
+                            {% else %}
+                                <div class="text-secondary">-</div>
+                            {% endif %}
+                        </div>
+
+                    </div>
+
+                </div>
+
+            {% endwith %}
+
+        </div>
+
+    </div>
+
+
+    <!-- ===================== BPJS ===================== -->
+    <div class="col-12 col-md-6">
+
+        <div class="card h-100">
+
+            <div class="card-header d-flex align-items-center gap-3">
+                <div class="section-icon d-flex align-items-center justify-content-center">
+                    <i class="bi bi-shield-check"></i>
+                </div>
+                <div class="lh-sm">
+                    <h2 class="h6 fw-semibold mb-1">Data BPJS</h2>
+                    <small class="text-secondary">Kepesertaan BPJS.</small>
+                </div>
+            </div>
+
+            <div class="card-body">
+
+                <div class="row g-4">
+
+                    <div class="col-12 col-sm-6">
+                        <div class="text-secondary small mb-1">BPJS Ketenagakerjaan</div>
+                        {% if employee.bpjs %}
+                            <div class="fw-medium">{{ employee.bpjs.get_bpjs_tk_display }}</div>
+                        {% else %}
+                            <div class="text-secondary">-</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="col-12 col-sm-6">
+                        <div class="text-secondary small mb-1">BPJS Kesehatan</div>
+                        {% if employee.bpjs %}
+                            <div class="fw-medium">{{ employee.bpjs.get_bpjs_kes_display }}</div>
+                        {% else %}
+                            <div class="text-secondary">-</div>
+                        {% endif %}
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

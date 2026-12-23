@@ -1,0 +1,581 @@
+{% extends "finance/base.html" %}
+
+{% block title %}
+Upload Slip Gaji
+{% endblock %}
+
+{% block page_title %}
+Upload Slip Gaji
+{% endblock %}
+
+{% block content %}
+
+<style>
+    .form-section-icon {
+        width: 36px;
+        height: 36px;
+        flex-shrink: 0;
+        border-radius: 10px;
+        background: rgba(79, 70, 229, .1);
+        color: #4f46e5;
+    }
+
+    .dropzone {
+        border: 2px dashed #cfd5e3;
+        background: #fafbfe;
+        cursor: pointer;
+        transition: border-color .15s ease, background .15s ease;
+    }
+
+    .dropzone:hover,
+    .dropzone.is-dragover,
+    .dropzone:focus-within {
+        border-color: #4f46e5;
+        background: rgba(79, 70, 229, .04);
+    }
+
+    .dropzone.is-invalid {
+        border-color: var(--bs-danger);
+    }
+
+    .dropzone.has-file {
+        border-style: solid;
+        border-color: #4f46e5;
+        background: rgba(79, 70, 229, .04);
+    }
+
+    .selected-employee {
+        border: 1px solid var(--bs-border-color);
+        background: #f8f9fc;
+    }
+
+    .info-icon {
+        width: 28px;
+        height: 28px;
+        flex-shrink: 0;
+        border-radius: 8px;
+        background: #f1f3f9;
+        color: #6b7280;
+        font-size: .9rem;
+    }
+</style>
+
+
+<!-- HEADER -->
+<div class="mb-4">
+    <h1 class="h3 fw-semibold mb-1">Upload Slip Gaji</h1>
+    <p class="text-secondary mb-0">Upload slip gaji untuk karyawan.</p>
+</div>
+
+
+<div class="row g-4">
+
+    <!-- ===================== PANDUAN (di atas pada layar kecil) ===================== -->
+    <div class="col-12 col-lg-4 order-lg-2">
+
+        <div class="card">
+
+            <div class="card-header">
+                <h2 class="h6 fw-semibold mb-0">Sebelum upload</h2>
+            </div>
+
+            <div class="card-body">
+
+                <ul class="list-unstyled mb-0 d-flex flex-column gap-3">
+
+                    <li class="d-flex gap-3">
+                        <div class="info-icon d-flex align-items-center justify-content-center">
+                            <i class="bi bi-person-check"></i>
+                        </div>
+                        <small class="text-secondary">Pastikan karyawan yang dipilih sesuai dengan nama di slip gaji.</small>
+                    </li>
+
+                    <li class="d-flex gap-3">
+                        <div class="info-icon d-flex align-items-center justify-content-center">
+                            <i class="bi bi-calendar-check"></i>
+                        </div>
+                        <small class="text-secondary">Periksa bulan dan tahun agar sama dengan periode di dalam file.</small>
+                    </li>
+
+                    <li class="d-flex gap-3">
+                        <div class="info-icon d-flex align-items-center justify-content-center">
+                            <i class="bi bi-file-earmark-check"></i>
+                        </div>
+                        <small class="text-secondary">File berformat PDF, JPG, atau PNG dengan ukuran maksimal 5 MB.</small>
+                    </li>
+
+                </ul>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- ===================== FORM ===================== -->
+    <div class="col-12 col-lg-8 order-lg-1">
+
+        <div class="card">
+
+            <form method="post" enctype="multipart/form-data" novalidate>
+
+                {% csrf_token %}
+
+                <div class="card-body p-4">
+
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-danger mb-4">
+                            {% for error in form.non_field_errors %}
+                                <div>{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+
+
+                    <!-- ===== KARYAWAN ===== -->
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <div class="form-section-icon d-flex align-items-center justify-content-center">
+                            <i class="bi bi-person"></i>
+                        </div>
+                        <div class="lh-sm">
+                            <h2 class="h6 fw-semibold mb-1">Karyawan</h2>
+                            <small class="text-secondary">Pilih karyawan penerima slip gaji.</small>
+                        </div>
+                    </div>
+
+                    <div class="position-relative">
+
+                        <label for="employee-search" class="form-label fw-medium small">
+                            Nama atau NIK <span class="text-danger">*</span>
+                        </label>
+
+                        <div class="input-group">
+                            <span class="input-group-text bg-white border-secondary-subtle">
+                                <i class="bi bi-search text-secondary"></i>
+                            </span>
+                            <input type="text"
+                                   id="employee-search"
+                                   autocomplete="off"
+                                   placeholder="Cari nama atau NIK karyawan..."
+                                   class="form-control border-secondary-subtle {% if form.employee.errors %}is-invalid{% endif %}">
+                        </div>
+
+                        <!-- HASIL PENCARIAN -->
+                        <div id="employee-results"
+                             class="list-group position-absolute start-0 end-0 mt-1 shadow d-none overflow-y-auto"
+                             style="z-index: 1050; max-height: 15rem;"></div>
+
+                        <!-- SELECT ASLI DJANGO -->
+                        <div class="d-none">
+                            {{ form.employee }}
+                        </div>
+
+                        <!-- KARYAWAN TERPILIH -->
+                        <div id="employee-selected" class="d-none mt-2">
+                            <div class="selected-employee d-inline-flex align-items-center gap-2 rounded-pill ps-3 pe-2 py-1 small mw-100">
+                                <i class="bi bi-person-check text-primary"></i>
+                                <span class="fw-medium text-truncate" data-name></span>
+                                <button type="button"
+                                        id="employee-clear"
+                                        class="btn-close ms-1"
+                                        style="font-size: .6rem;"
+                                        aria-label="Hapus pilihan karyawan"></button>
+                            </div>
+                        </div>
+
+                        {% for error in form.employee.errors %}
+                            <div class="small text-danger mt-1">{{ error }}</div>
+                        {% endfor %}
+
+                    </div>
+
+
+                    <hr class="my-4">
+
+
+                    <!-- ===== PERIODE ===== -->
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <div class="form-section-icon d-flex align-items-center justify-content-center">
+                            <i class="bi bi-calendar3"></i>
+                        </div>
+                        <div class="lh-sm">
+                            <h2 class="h6 fw-semibold mb-1">Periode</h2>
+                            <small class="text-secondary">Bulan dan tahun slip gaji.</small>
+                        </div>
+                    </div>
+
+                    <div class="row g-3">
+
+                        <div class="col-12 col-sm-7">
+
+                            <label for="{{ form.month.id_for_label }}" class="form-label fw-medium small">
+                                Bulan <span class="text-danger">*</span>
+                            </label>
+
+                            <select name="{{ form.month.name }}"
+                                    id="{{ form.month.id_for_label }}"
+                                    class="form-select border-secondary-subtle {% if form.month.errors %}is-invalid{% endif %}">
+                                {% for value, label in form.month.field.choices %}
+                                    <option value="{{ value }}"
+                                        {% if form.month.value|stringformat:"s" == value|stringformat:"s" %}selected{% endif %}>
+                                        {{ label }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+
+                            {% for error in form.month.errors %}
+                                <div class="small text-danger mt-1">{{ error }}</div>
+                            {% endfor %}
+
+                        </div>
+
+
+                        <div class="col-12 col-sm-5">
+
+                            <label for="{{ form.year.id_for_label }}" class="form-label fw-medium small">
+                                Tahun <span class="text-danger">*</span>
+                            </label>
+
+                            <input type="number"
+                                   name="{{ form.year.name }}"
+                                   id="{{ form.year.id_for_label }}"
+                                   value="{{ form.year.value|default:'' }}"
+                                   class="form-control border-secondary-subtle {% if form.year.errors %}is-invalid{% endif %}">
+
+                            {% for error in form.year.errors %}
+                                <div class="small text-danger mt-1">{{ error }}</div>
+                            {% endfor %}
+
+                        </div>
+
+                    </div>
+
+
+                    <hr class="my-4">
+
+
+                    <!-- ===== FILE ===== -->
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <div class="form-section-icon d-flex align-items-center justify-content-center">
+                            <i class="bi bi-file-earmark-text"></i>
+                        </div>
+                        <div class="lh-sm">
+                            <h2 class="h6 fw-semibold mb-1">File slip gaji</h2>
+                            <small class="text-secondary">PDF, JPG, atau PNG. Maksimal 5 MB.</small>
+                        </div>
+                    </div>
+
+                    <label for="{{ form.file.id_for_label }}"
+                           id="dropzone"
+                           class="dropzone d-flex flex-column align-items-center text-center rounded-3 px-3 py-4 w-100 {% if form.file.errors %}is-invalid{% endif %}">
+
+                        <i id="file-icon" class="bi bi-cloud-arrow-up fs-1 text-primary mb-1"></i>
+
+                        <span id="file-title" class="fw-medium text-break">Pilih file slip gaji</span>
+
+                        <small id="file-hint" class="text-secondary">atau seret file ke area ini</small>
+
+                        <input type="file"
+                               name="{{ form.file.name }}"
+                               id="{{ form.file.id_for_label }}"
+                               accept=".pdf,.jpg,.jpeg,.png"
+                               class="visually-hidden">
+
+                    </label>
+
+                    <div id="file-error" class="small text-danger mt-2 {% if not form.file.errors %}d-none{% endif %}">
+                        {% for error in form.file.errors %}{{ error }} {% endfor %}
+                    </div>
+
+                </div>
+
+
+                <!-- ===== ACTION ===== -->
+                <div class="card-footer bg-body-tertiary border-top px-4 py-3">
+
+                    <div class="d-flex flex-column-reverse flex-sm-row justify-content-sm-end gap-2">
+
+                        <a href="{% url 'finance:payslip_list' %}" class="btn btn-outline-secondary px-4">
+                            Batal
+                        </a>
+
+                        <button type="submit" class="btn btn-primary px-4">
+                            Upload Slip Gaji
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}
+
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    /* ============ PENCARIAN KARYAWAN ============ */
+
+    const searchInput = document.getElementById("employee-search");
+    const resultsBox = document.getElementById("employee-results");
+    const employeeSelect = document.getElementById("{{ form.employee.id_for_label }}");
+    const selectedBox = document.getElementById("employee-selected");
+    const selectedName = selectedBox.querySelector("[data-name]");
+    const clearButton = document.getElementById("employee-clear");
+
+    const options = Array.from(employeeSelect.options).map(option => ({
+        value: option.value,
+        label: option.text.trim()
+    }));
+
+
+    function showSelected(label) {
+        searchInput.value = label;
+        selectedName.textContent = label;
+        selectedBox.classList.remove("d-none");
+    }
+
+
+    function showResults(keyword = "") {
+
+        const search = keyword.toLowerCase().trim();
+
+        const filtered = options.filter(option => {
+
+            if (!option.value) {
+                return false;
+            }
+
+            return option.label.toLowerCase().includes(search);
+
+        });
+
+
+        resultsBox.innerHTML = "";
+
+
+        if (filtered.length === 0) {
+
+            const empty = document.createElement("div");
+            empty.className = "list-group-item text-secondary small";
+            empty.textContent = "Karyawan tidak ditemukan.";
+            resultsBox.appendChild(empty);
+
+            resultsBox.classList.remove("d-none");
+
+            return;
+        }
+
+
+        filtered.forEach(option => {
+
+            const item = document.createElement("button");
+
+            item.type = "button";
+            item.className = "list-group-item list-group-item-action small";
+            item.textContent = option.label;
+
+
+            item.addEventListener("click", function () {
+
+                employeeSelect.value = option.value;
+
+                showSelected(option.label);
+
+                resultsBox.classList.add("d-none");
+
+            });
+
+
+            resultsBox.appendChild(item);
+
+        });
+
+
+        resultsBox.classList.remove("d-none");
+
+    }
+
+
+    searchInput.addEventListener("focus", function () {
+        showResults(searchInput.value);
+    });
+
+
+    searchInput.addEventListener("input", function () {
+
+        /* Mengetik ulang berarti pilihan sebelumnya dibatalkan */
+        employeeSelect.value = "";
+        selectedBox.classList.add("d-none");
+
+        showResults(searchInput.value);
+
+    });
+
+
+    searchInput.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") {
+            resultsBox.classList.add("d-none");
+        }
+    });
+
+
+    clearButton.addEventListener("click", function () {
+
+        employeeSelect.value = "";
+        searchInput.value = "";
+        selectedBox.classList.add("d-none");
+
+        searchInput.focus();
+
+    });
+
+
+    document.addEventListener("click", function (event) {
+
+        if (
+            !searchInput.contains(event.target) &&
+            !resultsBox.contains(event.target)
+        ) {
+            resultsBox.classList.add("d-none");
+        }
+
+    });
+
+
+    /*
+     * Jika form sebelumnya gagal validasi,
+     * tampilkan kembali karyawan yang sudah dipilih.
+     */
+    if (employeeSelect.value) {
+
+        const selectedOption =
+            employeeSelect.options[employeeSelect.selectedIndex];
+
+        if (selectedOption) {
+            showSelected(selectedOption.text.trim());
+        }
+
+    }
+
+
+    /* ============ UPLOAD FILE ============ */
+
+    const MAX_SIZE = 5 * 1024 * 1024;
+    const ALLOWED = [".pdf", ".jpg", ".jpeg", ".png"];
+
+    const fileInput = document.getElementById("{{ form.file.id_for_label }}");
+    const dropzone = document.getElementById("dropzone");
+    const fileIcon = document.getElementById("file-icon");
+    const fileTitle = document.getElementById("file-title");
+    const fileHint = document.getElementById("file-hint");
+    const fileError = document.getElementById("file-error");
+
+
+    function formatSize(bytes) {
+
+        if (bytes < 1024 * 1024) {
+            return (bytes / 1024).toFixed(0) + " KB";
+        }
+
+        return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+
+    }
+
+
+    function resetFile() {
+
+        fileInput.value = "";
+
+        dropzone.classList.remove("has-file");
+        fileIcon.className = "bi bi-cloud-arrow-up fs-1 text-primary mb-1";
+        fileTitle.textContent = "Pilih file slip gaji";
+        fileHint.textContent = "atau seret file ke area ini";
+
+    }
+
+
+    function showFileError(message) {
+
+        fileError.textContent = message;
+        fileError.classList.remove("d-none");
+        dropzone.classList.add("is-invalid");
+
+    }
+
+
+    function handleFile() {
+
+        const file = fileInput.files[0];
+
+        fileError.classList.add("d-none");
+        dropzone.classList.remove("is-invalid");
+
+        if (!file) {
+            resetFile();
+            return;
+        }
+
+        const name = file.name.toLowerCase();
+        const validExt = ALLOWED.some(ext => name.endsWith(ext));
+
+        if (!validExt) {
+            resetFile();
+            showFileError("Format file harus PDF, JPG, atau PNG.");
+            return;
+        }
+
+        if (file.size > MAX_SIZE) {
+            resetFile();
+            showFileError("Ukuran file maksimal 5 MB.");
+            return;
+        }
+
+        dropzone.classList.add("has-file");
+        fileIcon.className = "bi bi-file-earmark-check fs-1 text-primary mb-1";
+        fileTitle.textContent = file.name;
+        fileHint.textContent = formatSize(file.size) + ", klik untuk mengganti file";
+
+    }
+
+
+    fileInput.addEventListener("change", handleFile);
+
+
+    ["dragenter", "dragover"].forEach(function (type) {
+        dropzone.addEventListener(type, function (event) {
+            event.preventDefault();
+            dropzone.classList.add("is-dragover");
+        });
+    });
+
+
+    ["dragleave", "drop"].forEach(function (type) {
+        dropzone.addEventListener(type, function (event) {
+            event.preventDefault();
+            dropzone.classList.remove("is-dragover");
+        });
+    });
+
+
+    dropzone.addEventListener("drop", function (event) {
+
+        if (event.dataTransfer && event.dataTransfer.files.length) {
+            fileInput.files = event.dataTransfer.files;
+            handleFile();
+        }
+
+    });
+
+});
+</script>
+{% endblock %}

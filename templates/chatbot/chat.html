@@ -1,0 +1,332 @@
+{% extends base_template %}
+
+{% block title %}AI Assistant{% endblock %}
+
+{% block content %}
+
+<style>
+    .chat-container {
+        max-width: 1000px;
+        margin: 0 auto;
+    }
+
+    .chat-card {
+        height: calc(100vh - 190px);
+        min-height: 500px;
+        max-height: 760px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        background: #fff;
+        border: 1px solid #e8ebf3;
+        border-radius: 1rem;
+        box-shadow: 0 2px 8px rgba(16, 24, 40, .04);
+    }
+
+    .chat-header {
+        padding: 1.1rem 1.5rem;
+        border-bottom: 1px solid #e8ebf3;
+    }
+
+    .chat-avatar {
+        width: 42px;
+        height: 42px;
+        border-radius: 12px;
+        background: rgba(79, 70, 229, .1);
+        color: #4f46e5;
+        font-size: 1.3rem;
+    }
+
+    .chat-messages {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        padding: 1rem 1.5rem;
+        display: flex;
+        flex-direction: column;
+        gap: .8rem;
+        background: #fafbff;
+    }
+
+    .message {
+        display: flex;
+        gap: .7rem;
+        max-width: 85%;
+    }
+
+    .message.user {
+        align-self: flex-end;
+        flex-direction: row-reverse;
+    }
+
+    .message.bot {
+        align-self: flex-start;
+    }
+
+    .message-avatar {
+        width: 32px;
+        height: 32px;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 10px;
+        background: rgba(79, 70, 229, .1);
+        color: #4f46e5;
+    }
+
+    .message.user .message-avatar {
+        background: #4f46e5;
+        color: #fff;
+    }
+
+    .message-bubble {
+        padding: .8rem 1rem;
+        border-radius: 1rem;
+        font-size: .9rem;
+        line-height: 1.6;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    .message.bot .message-bubble {
+        background: #fff;
+        border: 1px solid #e8ebf3;
+        border-top-left-radius: .25rem;
+        color: #374151;
+    }
+
+    .message.bot.welcome-message .message-bubble {
+        white-space: normal;
+    }
+
+    .message.user .message-bubble {
+        background: #4f46e5;
+        color: #fff;
+        border-top-right-radius: .25rem;
+    }
+
+    .chat-input-area {
+        padding: 1rem 1.5rem;
+        background: #fff;
+        border-top: 1px solid #e8ebf3;
+    }
+
+    .chat-input-wrapper {
+        display: flex;
+        align-items: center;
+        gap: .75rem;
+        padding: .45rem .5rem .45rem 1rem;
+        border: 1px solid #dfe3ee;
+        border-radius: .85rem;
+        background: #fff;
+    }
+
+    .chat-input-wrapper:focus-within {
+        border-color: #4f46e5;
+        box-shadow: 0 0 0 .2rem rgba(79, 70, 229, .1);
+    }
+
+    .chat-input {
+        flex: 1;
+        min-width: 0;
+        border: 0;
+        outline: 0;
+        box-shadow: none !important;
+        font-size: .9rem;
+    }
+
+    .chat-send {
+        width: 42px;
+        height: 42px;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 0;
+        border-radius: .7rem;
+        background: #4f46e5;
+        color: #fff;
+    }
+
+    .chat-send:hover {
+        background: #4338ca;
+    }
+
+    .chat-send:disabled {
+        opacity: .6;
+        cursor: not-allowed;
+    }
+
+    .typing {
+        color: #6b7280;
+        font-size: .85rem;
+        padding: .4rem 0;
+    }
+
+    @media (max-width: 576px) {
+        .chat-card {
+            height: calc(100vh - 170px);
+            min-height: 430px;
+        }
+
+        .chat-header,
+        .chat-input-area {
+            padding: 1rem;
+        }
+
+        .chat-messages {
+            padding: 1rem;
+        }
+
+        .message {
+            max-width: 95%;
+        }
+    }
+</style>
+
+<div class="chat-container">
+
+    <div class="chat-card">
+
+        <!-- HEADER -->
+        <div class="chat-header d-flex align-items-center gap-3">
+            <div class="chat-avatar d-flex align-items-center justify-content-center">
+                <i class="bi bi-robot"></i>
+            </div>
+
+            <div>
+                <div class="fw-semibold">AI Assistant HRIS</div>
+                <div class="small text-success">
+                    Asisten virtual untuk membantu pengelolaan data sumber daya manusia.
+                </div>
+            </div>
+        </div>
+
+        <!-- CHAT MESSAGES -->
+        <div class="chat-messages" id="chatMessages">
+            <div class="message bot welcome-message">
+                <div class="message-avatar">
+                    <i class="bi bi-robot"></i>
+                </div>
+                <div class="message-bubble">Halo! Saya <strong>AI Assistant HRIS</strong>. 
+                    Ada yang bisa saya bantu terkait pengelolaan informasi HR lainnya hari ini?</div>
+            </div>
+        </div>
+
+        <!-- INPUT -->
+        <div class="chat-input-area">
+            <form id="chatForm">
+                {% csrf_token %}
+
+                <div class="chat-input-wrapper">
+                    <input
+                        type="text"
+                        id="messageInput"
+                        class="form-control chat-input"
+                        placeholder="Tanyakan sesuatu..."
+                        autocomplete="off"
+                        required
+                    >
+
+                    <button type="submit" class="chat-send" id="sendButton">
+                        <i class="bi bi-send-fill"></i>
+                    </button>
+                </div>
+            </form>
+
+            <div class="text-center mt-2">
+                <small class="text-secondary">
+                    AI Assistant dapat membuat kesalahan. Periksa kembali informasi penting.
+                </small>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const chatForm = document.getElementById("chatForm");
+    const messageInput = document.getElementById("messageInput");
+    const chatMessages = document.getElementById("chatMessages");
+    const sendButton = document.getElementById("sendButton");
+
+    function addMessage(text, sender) {
+        const message = document.createElement("div");
+        message.className = `message ${sender}`;
+
+        const avatar = document.createElement("div");
+        avatar.className = "message-avatar";
+        avatar.innerHTML = sender === "bot"
+            ? '<i class="bi bi-robot"></i>'
+            : '<i class="bi bi-person-fill"></i>';
+
+        const bubble = document.createElement("div");
+        bubble.className = "message-bubble";
+        bubble.textContent = text;
+
+        message.appendChild(avatar);
+        message.appendChild(bubble);
+
+        chatMessages.appendChild(message);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    chatForm.addEventListener("submit", async function(event) {
+        event.preventDefault();
+
+        const question = messageInput.value.trim();
+
+        if (!question) return;
+
+        addMessage(question, "user");
+
+        messageInput.value = "";
+        messageInput.disabled = true;
+        sendButton.disabled = true;
+
+        const typing = document.createElement("div");
+        typing.className = "typing";
+        typing.textContent = "AI sedang mengetik...";
+        chatMessages.appendChild(typing);
+
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+
+        try {
+            const response = await fetch("{% url 'chatbot:chat' %}", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": document.querySelector(
+                        "[name=csrfmiddlewaretoken]"
+                    ).value
+                },
+                body: JSON.stringify({
+                    message: question
+                })
+            });
+
+            const result = await response.json();
+
+            typing.remove();
+
+            const answer = (result.answer || result.error || "Terjadi kesalahan.")
+                .replace(/\*\*/g, "");
+
+            addMessage(answer, "bot");
+
+        } catch (error) {
+            typing.remove();
+            addMessage("Maaf, terjadi kesalahan. Silakan coba kembali.", "bot");
+
+        } finally {
+            messageInput.disabled = false;
+            sendButton.disabled = false;
+            messageInput.focus();
+        }
+    });
+</script>
+{% endblock %}

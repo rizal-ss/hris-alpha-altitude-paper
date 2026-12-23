@@ -1,0 +1,368 @@
+{% extends "manager/base.html" %}
+
+{% block title %}
+Cuti Karyawan
+{% endblock %}
+
+{% block content %}
+
+<!-- HEADER -->
+<div class="mb-4">
+    <h1 class="h3 fw-semibold mb-1">Cuti Karyawan</h1>
+    <p class="text-secondary mb-0">Kelola pengajuan cuti karyawan.</p>
+</div>
+
+
+<!-- PENCARIAN -->
+<div class="card mb-4">
+
+    <div class="card-body">
+
+        <form method="get" class="d-flex flex-column flex-sm-row gap-2">
+
+            <div class="input-group flex-grow-1">
+                <span class="input-group-text bg-white border-secondary-subtle">
+                    <i class="bi bi-search text-secondary"></i>
+                </span>
+                <input type="text"
+                       name="search"
+                       value="{{ search }}"
+                       placeholder="Cari nama atau NIK..."
+                       class="form-control border-secondary-subtle"
+                       aria-label="Cari pengajuan cuti">
+            </div>
+
+            <div class="d-flex gap-2">
+
+                <button type="submit" class="btn btn-primary flex-fill px-4">Cari</button>
+
+                {% if search %}
+                    <a href="{% url 'manager:leave_requests' %}" class="btn btn-outline-secondary flex-fill px-4">Reset</a>
+                {% endif %}
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+
+<!-- TABEL -->
+<div class="card overflow-hidden">
+
+    <div class="card-header d-flex flex-wrap align-items-center gap-3">
+
+        <div class="section-icon d-flex align-items-center justify-content-center">
+            <i class="bi bi-calendar-check"></i>
+        </div>
+
+        <div class="lh-sm">
+            <h2 class="h6 fw-semibold mb-1">Daftar Pengajuan Cuti</h2>
+            <small class="text-secondary">Setujui atau tolak pengajuan yang masuk.</small>
+        </div>
+
+        <span class="badge text-bg-light border fw-medium ms-sm-auto">
+            {{ leaves.paginator.count }} pengajuan
+        </span>
+
+    </div>
+
+
+    <div class="table-responsive">
+
+        <table class="table align-middle mb-0" style="min-width: 1100px;">
+
+            <thead>
+                <tr>
+                    <th style="width: 64px;">No</th>
+                    <th>Karyawan</th>
+                    <th>NIK</th>
+                    <th>Tanggal</th>
+                    <th>Jumlah</th>
+                    <th>Alasan</th>
+                    <th>Lampiran</th>
+                    <th>Status</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+
+
+            <tbody>
+
+                {% for leave in leaves %}
+
+                    <tr>
+
+                        <td class="text-nowrap text-secondary">
+                            {{ forloop.counter0|add:leaves.start_index }}
+                        </td>
+
+                        <td class="fw-medium">{{ leave.employee.name }}</td>
+
+                        <td class="text-nowrap text-secondary">{{ leave.employee.nik }}</td>
+
+                        <td class="text-nowrap text-secondary">
+                            {{ leave.start_date|date:"d/m/Y" }} - {{ leave.end_date|date:"d/m/Y" }}
+                        </td>
+
+                        <td class="text-nowrap text-secondary">{{ leave.total_days }} hari</td>
+
+                        <td style="max-width: 280px;">
+                            <div class="clamp-2 text-secondary">{{ leave.reason }}</div>
+                        </td>
+
+                        <td class="text">
+                            {% if leave.attachment %}
+                                <a href="{{ leave.attachment.url }}"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="btn btn-outline-secondary btn-sm">
+                                    Lihat File
+                                </a>
+                            {% else %}
+                                <span class="text-secondary small">Tidak ada file</span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if leave.status == "PENDING" %}
+                                <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis border border-warning-subtle fw-medium">
+                                    Menunggu Persetujuan
+                                </span>
+
+                                {% if leave.conflict_count > 0 %}
+                                    <div class="mt-2">
+                                        <span class="badge bg-danger-subtle text-danger-emphasis border border-danger-subtle">
+                                            <i class="bi bi-exclamation-triangle me-1"></i>
+                                            Potensi Bentrok
+                                        </span>
+                                        <small class="d-block text-danger mt-1">
+                                            {{ leave.conflict_count }} karyawan satu divisi memiliki jadwal cuti bersamaan.
+                                        </small>
+                                    </div>
+                                {% endif %}
+
+                            {% elif leave.status == "APPROVED" %}
+                                <span class="badge rounded-pill bg-success-subtle text-success-emphasis border border-success-subtle fw-medium">
+                                    Disetujui
+                                </span>
+                            {% else %}
+                                <span class="badge rounded-pill bg-danger-subtle text-danger-emphasis border border-danger-subtle fw-medium">
+                                    Ditolak
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+
+                            {% if leave.status == "PENDING" %}
+
+                                <div class="d-flex justify-content-start gap-2">
+
+                                    <form method="post" action="{% url 'manager:leave_approve' leave.pk %}">
+
+                                        {% csrf_token %}
+
+                                        <button type="submit" class="btn btn-success btn-sm text-nowrap">
+                                            <i class="bi bi-check-lg me-1"></i>Setujui
+                                        </button>
+
+                                    </form>
+
+                                    <button type="button"
+                                            class="btn btn-outline-danger btn-sm text-nowrap js-reject"
+                                            data-pk="{{ leave.pk }}"
+                                            data-employee="{{ leave.employee.name }}">
+                                        <i class="bi bi-x-lg me-1"></i>Tolak
+                                    </button>
+
+                                </div>
+
+                            {% else %}
+
+                                <span class="d-block small text-secondary">Sudah diproses</span>
+
+                            {% endif %}
+
+                        </td>
+
+                    </tr>
+
+                {% empty %}
+
+                    <tr>
+                        <td colspan="9" class="text-center py-5">
+                            <i class="bi bi-inbox fs-1 text-secondary"></i>
+                            <p class="text-secondary mt-2 mb-0">Tidak ada pengajuan cuti.</p>
+                        </td>
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <!-- PAGINATION -->
+    {% if leaves.paginator.num_pages > 1 %}
+
+        <div class="card-footer bg-body-tertiary d-flex flex-column flex-sm-row gap-3 align-items-center justify-content-sm-between px-4 py-3">
+
+            <small class="text-secondary">
+                Menampilkan {{ leaves.start_index }} - {{ leaves.end_index }}
+                dari {{ leaves.paginator.count }} data
+            </small>
+
+            <ul class="pagination pagination-sm flex-wrap justify-content-center mb-0">
+
+                {% if leaves.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ leaves.previous_page_number }}{% if search %}&search={{ search|urlencode }}{% endif %}" aria-label="Sebelumnya">
+                            <i class="bi bi-chevron-left"></i>
+                        </a>
+                    </li>
+                {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link" aria-hidden="true"><i class="bi bi-chevron-left"></i></span>
+                    </li>
+                {% endif %}
+
+                {% with last=leaves.paginator.num_pages m1=leaves.number|add:"-1" p1=leaves.number|add:"1" m2=leaves.number|add:"-2" p2=leaves.number|add:"2" lm1=leaves.paginator.num_pages|add:"-1" %}
+                    {% for num in leaves.paginator.page_range %}
+                        {% if num == leaves.number %}
+                            <li class="page-item active" aria-current="page">
+                                <span class="page-link">{{ num }}</span>
+                            </li>
+                        {% elif num == 1 or num == last or num >= m1 and num <= p1 or num == 2 and m2 == 2 or num == lm1 and p2 == lm1 %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ num }}{% if search %}&search={{ search|urlencode }}{% endif %}">{{ num }}</a>
+                            </li>
+                        {% elif num == m2 and m2 > 2 or num == p2 and p2 < lm1 %}
+                            <li class="page-item disabled">
+                                <span class="page-link">&hellip;</span>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+                {% endwith %}
+
+                {% if leaves.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ leaves.next_page_number }}{% if search %}&search={{ search|urlencode }}{% endif %}" aria-label="Berikutnya">
+                            <i class="bi bi-chevron-right"></i>
+                        </a>
+                    </li>
+                {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link" aria-hidden="true"><i class="bi bi-chevron-right"></i></span>
+                    </li>
+                {% endif %}
+
+            </ul>
+
+        </div>
+
+    {% endif %}
+</div>
+
+
+<!-- ===================== MODAL TOLAK ===================== -->
+<div class="modal fade" id="rejectModal" tabindex="-1" aria-labelledby="rejectModalTitle" aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered">
+
+        <div class="modal-content border-0 shadow">
+
+            <form id="rejectForm" method="post">
+
+                {% csrf_token %}
+
+                <div class="modal-body p-4">
+
+                    <div class="d-flex align-items-start gap-3 mb-3">
+
+                        <div class="flex-shrink-0 d-flex align-items-center justify-content-center rounded-circle bg-danger-subtle text-danger"
+                             style="width: 44px; height: 44px;">
+                            <i class="bi bi-x-lg fs-5"></i>
+                        </div>
+
+                        <div>
+                            <h2 class="h5 fw-semibold" id="rejectModalTitle">Tolak Pengajuan Cuti</h2>
+                            <p class="text-secondary mb-0">
+                                Berikan alasan penolakan untuk pengajuan
+                                <strong id="rejectEmployeeName" class="text-body"></strong>.
+                            </p>
+                        </div>
+
+                    </div>
+
+                    <label for="rejection_reason" class="form-label fw-medium small">Alasan Penolakan</label>
+
+                    <textarea id="rejection_reason"
+                              name="rejection_reason"
+                              rows="4"
+                              required
+                              placeholder="Masukkan alasan penolakan..."
+                              style="resize: none;"
+                              class="form-control"></textarea>
+
+                    <div class="form-text">Alasan ini akan dapat dilihat oleh karyawan.</div>
+
+                </div>
+
+                <div class="modal-footer border-0 pt-0 px-4 pb-4">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-danger">Tolak Pengajuan</button>
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}
+
+
+{% block extra_js %}
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+
+        const modalEl = document.getElementById("rejectModal");
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+        const form = document.getElementById("rejectForm");
+        const nameEl = document.getElementById("rejectEmployeeName");
+        const textarea = document.getElementById("rejection_reason");
+
+        document.querySelectorAll(".js-reject").forEach(function (button) {
+
+            button.addEventListener("click", function () {
+
+                form.action = "/manager/leave-requests/" + button.dataset.pk + "/reject/";
+
+                nameEl.textContent = button.dataset.employee;
+
+                textarea.value = "";
+
+                modal.show();
+
+            });
+
+        });
+
+        modalEl.addEventListener("shown.bs.modal", function () {
+            textarea.focus();
+        });
+
+        modalEl.addEventListener("hidden.bs.modal", function () {
+            textarea.value = "";
+        });
+
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,191 @@
+{% extends "employee/base.html" %}
+
+{% block title %}
+Profil Saya - Karyawan
+{% endblock %}
+
+{% block content %}
+
+<!-- HEADER -->
+<div class="mb-4">
+    <h1 class="h3 fw-semibold mb-1">Profil Saya</h1>
+    <p class="text-secondary mb-0">Informasi data karyawan</p>
+</div>
+
+
+<div class="row g-4">
+
+    <!-- ===================== DATA KARYAWAN ===================== -->
+    <div class="col-12">
+
+        <div class="card">
+
+            <div class="card-header d-flex align-items-center gap-3">
+                <div class="section-icon d-flex align-items-center justify-content-center">
+                    <i class="bi bi-person-vcard"></i>
+                </div>
+                <div class="lh-sm">
+                    <h2 class="h6 fw-semibold mb-1">Data Karyawan</h2>
+                    <small class="text-secondary">Informasi pribadi dan status kepegawaian Anda.</small>
+                </div>
+            </div>
+
+            <div class="card-body">
+
+                <div class="row g-4">
+
+                    <div class="col-12 col-sm-6 col-lg-4">
+                        <div class="text-secondary small mb-1">Nama Karyawan</div>
+                        <div class="fw-medium text-break">{{ employee.name }}</div>
+                    </div>
+
+                    <div class="col-12 col-sm-6 col-lg-4">
+                        <div class="text-secondary small mb-1">NIK</div>
+                        <div class="fw-medium text-break">{{ employee.nik }}</div>
+                    </div>
+
+                    <div class="col-12 col-sm-6 col-lg-4">
+                        <div class="text-secondary small mb-1">Departemen</div>
+                        <div class="fw-medium text-break">{{ employee.department }}</div>
+                    </div>
+
+                    <div class="col-12 col-sm-6 col-lg-4">
+                        <div class="text-secondary small mb-1">Jabatan</div>
+                        <div class="fw-medium text-break">{{ employee.position }}</div>
+                    </div>
+
+                    <div class="col-12 col-sm-6 col-lg-4">
+                        <div class="text-secondary small mb-1">Tanggal Masuk</div>
+                        <div class="fw-medium">{{ employee.join_date|date:"d/m/Y" }}</div>
+                    </div>
+
+                    <div class="col-12 col-sm-6 col-lg-4">
+                        <div class="text-secondary small mb-1">Status Pernikahan</div>
+                        <div class="fw-medium">{{ employee.get_marital_status_display }}</div>
+                    </div>
+
+                    <div class="col-12 col-sm-6 col-lg-4">
+                        <div class="text-secondary small mb-1">Jumlah Anak</div>
+                        <div class="fw-medium">{{ employee.number_of_children }}</div>
+                    </div>
+
+                    <div class="col-12 col-sm-6 col-lg-4">
+                        <div class="text-secondary small mb-1">Status PTKP</div>
+                        <div class="fw-medium">{{ employee.ptkp_status }}</div>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- ===================== DATA KONTRAK ===================== -->
+    <div class="col-12 col-xl-6">
+
+        <div class="card h-100">
+
+            <div class="card-header d-flex align-items-center gap-3">
+                <div class="section-icon d-flex align-items-center justify-content-center">
+                    <i class="bi bi-file-earmark-text"></i>
+                </div>
+                <div class="lh-sm">
+                    <h2 class="h6 fw-semibold mb-1">Data Kontrak</h2>
+                    <small class="text-secondary">Informasi status kontrak kerja Anda.</small>
+                </div>
+            </div>
+
+            {% with contract=employee.contracts.last %}
+
+                <div class="card-body">
+
+                    <div class="row g-4">
+
+                        <div class="col-12 col-sm-6">
+                            <div class="text-secondary small mb-1">Status Kontrak</div>
+                            <div class="fw-medium">
+                                {% if contract %}
+                                    {{ contract.get_status_display }}
+                                {% else %}
+                                    Tidak Ada Data
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="col-12 col-sm-6">
+                            <div class="text-secondary small mb-1">Masa Berakhir Kontrak</div>
+                            <div class="fw-medium">
+                                {% if contract and contract.end_date %}
+                                    {{ contract.end_date|date:"d/m/Y" }}
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </div>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            {% endwith %}
+
+        </div>
+
+    </div>
+
+
+    <!-- ===================== DATA BPJS ===================== -->
+    <div class="col-12 col-xl-6">
+
+        <div class="card h-100">
+
+            <div class="card-header d-flex align-items-center gap-3">
+                <div class="section-icon d-flex align-items-center justify-content-center">
+                    <i class="bi bi-shield-check"></i>
+                </div>
+                <div class="lh-sm">
+                    <h2 class="h6 fw-semibold mb-1">Data BPJS</h2>
+                    <small class="text-secondary">Informasi kepesertaan BPJS Anda.</small>
+                </div>
+            </div>
+
+            <div class="card-body">
+
+                <div class="row g-4">
+
+                    <div class="col-12 col-sm-6">
+                        <div class="text-secondary small mb-1">BPJS Ketenagakerjaan</div>
+                        <div class="fw-medium">
+                            {% if employee.bpjs %}
+                                {{ employee.bpjs.get_bpjs_tk_display }}
+                            {% else %}
+                                Tidak Ada Data
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-sm-6">
+                        <div class="text-secondary small mb-1">BPJS Kesehatan</div>
+                        <div class="fw-medium">
+                            {% if employee.bpjs %}
+                                {{ employee.bpjs.get_bpjs_kes_display }}
+                            {% else %}
+                                Tidak Ada Data
+                            {% endif %}
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

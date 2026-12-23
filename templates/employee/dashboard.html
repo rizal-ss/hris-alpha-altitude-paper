@@ -1,0 +1,195 @@
+{% extends "employee/base.html" %}
+
+{% block title %}
+Dashboard - Karyawan
+{% endblock %}
+
+{% block content %}
+
+<!-- HEADER -->
+<div class="mb-4">
+    <h1 class="h3 fw-semibold mb-1">Dashboard</h1>
+    <p class="text-secondary mb-0">Selamat datang, {{ employee.name }}.</p>
+</div>
+
+
+<!-- RINGKASAN -->
+<div class="row g-3 mb-4">
+
+    <div class="col-12 col-sm-6 col-xl-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-start justify-content-between gap-3">
+                    <div>
+                        <p class="text-secondary fw-medium small mb-2">Sisa Cuti</p>
+                        <p class="display-6 fw-semibold mb-1">{{ remaining_leave_days }}</p>
+                        <small class="text-secondary">Hari tersisa tahun ini</small>
+                    </div>
+                    <div class="stat-icon d-flex align-items-center justify-content-center">
+                        <i class="bi bi-calendar-check"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-start justify-content-between gap-3">
+                    <div>
+                        <p class="text-secondary fw-medium small mb-2">Pengajuan Cuti</p>
+                        <p class="display-6 fw-semibold mb-1">{{ pending_leaves }}</p>
+                        <small class="text-secondary">Menunggu persetujuan</small>
+                    </div>
+                    <div class="stat-icon d-flex align-items-center justify-content-center">
+                        <i class="bi bi-journal-text"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-xl-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-start justify-content-between gap-3">
+                    <div>
+                        <p class="text-secondary fw-medium small mb-2">Pengajuan Izin</p>
+                        <p class="display-6 fw-semibold mb-1">{{ pending_permissions }}</p>
+                        <small class="text-secondary">Menunggu persetujuan</small>
+                    </div>
+                    <div class="stat-icon d-flex align-items-center justify-content-center">
+                        <i class="bi bi-clipboard-check"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+
+<div class="row g-4">
+
+    <!-- ===================== PENGAJUAN TERBARU ===================== -->
+    <div class="col-12 col-xl-8">
+
+        <div class="card overflow-hidden">
+
+            <div class="card-header d-flex align-items-center gap-3">
+                <div class="section-icon d-flex align-items-center justify-content-center">
+                    <i class="bi bi-clock-history"></i>
+                </div>
+                <div class="lh-sm">
+                    <h2 class="h6 fw-semibold mb-1">Pengajuan Terbaru</h2>
+                    <small class="text-secondary">Ringkasan pengajuan cuti dan izin Anda.</small>
+                </div>
+            </div>
+
+
+            <div class="table-responsive">
+
+                <table class="table align-middle mb-0" style="min-width: 520px;">
+
+                    <thead>
+                        <tr>
+                            <th>Jenis</th>
+                            <th>Tanggal</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for item in latest_requests %}
+
+                            <tr>
+
+                                <td class="text-nowrap fw-medium">{{ item.type }}</td>
+
+                                <td class="text-nowrap text-secondary">
+                                    {{ item.start_date|date:"d/m/Y" }} - {{ item.end_date|date:"d/m/Y" }}
+                                </td>
+
+                                <td>
+                                    {% if item.status == "PENDING" %}
+                                        <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis border border-warning-subtle fw-medium">Menunggu Persetujuan</span>
+                                    {% elif item.status == "APPROVED" %}
+                                        <span class="badge rounded-pill bg-success-subtle text-success-emphasis border border-success-subtle fw-medium">Disetujui</span>
+                                    {% elif item.status == "REJECTED" %}
+                                        <span class="badge rounded-pill bg-danger-subtle text-danger-emphasis border border-danger-subtle fw-medium">Ditolak</span>
+                                    {% endif %}
+                                </td>
+
+                            </tr>
+
+                        {% empty %}
+
+                            <tr>
+                                <td colspan="3" class="text-center py-5">
+                                    <i class="bi bi-inbox fs-1 text-secondary"></i>
+                                    <p class="fw-medium mt-2 mb-1">Belum ada pengajuan</p>
+                                    <small class="text-secondary">Pengajuan cuti atau izin Anda akan muncul di sini.</small>
+                                </td>
+                            </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- ===================== SAMPING ===================== -->
+    <div class="col-12 col-xl-4">
+
+        <!-- DATA SAYA -->
+        <div class="card mb-4">
+
+            <div class="card-header d-flex align-items-center gap-3">
+                <div class="section-icon d-flex align-items-center justify-content-center">
+                    <i class="bi bi-person-vcard"></i>
+                </div>
+                <div class="lh-sm">
+                    <h2 class="h6 fw-semibold mb-1">Data Saya</h2>
+                    <small class="text-secondary">Data kepegawaian Anda.</small>
+                </div>
+            </div>
+
+            <div class="card-body">
+
+                <div class="d-flex flex-column gap-3">
+
+                    <div>
+                        <div class="text-secondary small mb-1">NIK</div>
+                        <div class="fw-medium text-break">{{ employee.nik }}</div>
+                    </div>
+
+                    <div>
+                        <div class="text-secondary small mb-1">Departemen</div>
+                        <div class="fw-medium text-break">{{ employee.department }}</div>
+                    </div>
+
+                    <div>
+                        <div class="text-secondary small mb-1">Jabatan</div>
+                        <div class="fw-medium text-break">{{ employee.position }}</div>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

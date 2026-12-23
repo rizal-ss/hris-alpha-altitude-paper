@@ -1,0 +1,275 @@
+{% extends "hrd/base.html" %}
+
+
+{% block title %}
+    {% if is_edit %}
+        Edit Karyawan
+    {% else %}
+        Tambah Karyawan
+    {% endif %}
+    - HRD
+{% endblock %}
+
+
+{% block content %}
+
+<!-- HEADER -->
+<div class="mb-4 d-flex flex-column flex-sm-row gap-3 align-items-sm-center justify-content-sm-between">
+
+    <div>
+
+        <h1 class="h3 fw-semibold mb-1">
+            {% if is_edit %}
+                Edit Karyawan
+            {% else %}
+                Tambah Karyawan
+            {% endif %}
+        </h1>
+
+        <p class="text-secondary mb-0">
+            {% if is_edit %}
+                Perbarui data karyawan
+            {% else %}
+                Tambahkan data karyawan baru
+            {% endif %}
+        </p>
+
+    </div>
+
+    <a href="{% url 'hrd:employee_list' %}" class="btn btn-outline-secondary align-self-start">
+        Kembali
+    </a>
+
+</div>
+
+
+<form method="POST" id="employee-form" novalidate>
+
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+        <div class="alert alert-danger mb-4">
+            {% for error in form.non_field_errors %}
+                <div>{{ error }}</div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+
+    <!-- ===================== DATA KARYAWAN ===================== -->
+    <div class="card mb-4" id="card-employee">
+
+        <div class="card-header d-flex align-items-center gap-3">
+            <div class="section-icon d-flex align-items-center justify-content-center">
+                <i class="bi bi-person-vcard"></i>
+            </div>
+            <div class="lh-sm">
+                <h2 class="h6 fw-semibold mb-1">Data Karyawan</h2>
+                <small class="text-secondary">Isi informasi karyawan dengan lengkap.</small>
+            </div>
+        </div>
+
+        <div class="card-body p-4">
+
+            <!--
+                Semua field dirender di sini lebih dulu (urutan sesuai form Django).
+                Script di bawah lalu memindahkan field kontrak dan BPJS ke kartunya.
+            -->
+            <div class="row g-4" id="row-employee">
+
+                {% for field in form %}
+
+                    {% if field.is_hidden %}
+
+                        {{ field }}
+
+                    {% else %}
+
+                        <div class="col-12 col-md-6 form-field"
+                             data-name="{{ field.name }}"
+                             {% if field.errors %}data-invalid{% endif %}>
+
+                            <label for="{{ field.id_for_label }}" class="form-label fw-medium small">
+                                {{ field.label }}{% if field.field.required %} <span class="text-danger">*</span>{% endif %}
+                            </label>
+
+                            {{ field }}
+
+                            {% if field.help_text %}
+                                <div class="form-text">{{ field.help_text }}</div>
+                            {% endif %}
+
+                            {% for error in field.errors %}
+                                <div class="small text-danger mt-1">{{ error }}</div>
+                            {% endfor %}
+
+                        </div>
+
+                    {% endif %}
+
+                {% endfor %}
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- ===================== DATA KONTRAK ===================== -->
+    <div class="card mb-4 d-none" id="card-contract">
+
+        <div class="card-header d-flex align-items-center gap-3">
+            <div class="section-icon d-flex align-items-center justify-content-center">
+                <i class="bi bi-file-earmark-text"></i>
+            </div>
+            <div class="lh-sm">
+                <h2 class="h6 fw-semibold mb-1">Data Kontrak</h2>
+                <small class="text-secondary">Isi informasi kontrak kerja karyawan.</small>
+            </div>
+        </div>
+
+        <div class="card-body p-4">
+            <div class="row g-4" id="row-contract"></div>
+        </div>
+
+    </div>
+
+
+    <!-- ===================== DATA BPJS ===================== -->
+    <div class="card mb-4 d-none" id="card-bpjs">
+
+        <div class="card-header d-flex align-items-center gap-3">
+            <div class="section-icon d-flex align-items-center justify-content-center">
+                <i class="bi bi-shield-check"></i>
+            </div>
+            <div class="lh-sm">
+                <h2 class="h6 fw-semibold mb-1">Data BPJS</h2>
+                <small class="text-secondary">Isi informasi kepesertaan BPJS karyawan.</small>
+            </div>
+        </div>
+
+        <div class="card-body p-4">
+            <div class="row g-4" id="row-bpjs"></div>
+        </div>
+
+    </div>
+
+
+    <!-- ===================== ACTION ===================== -->
+    <div class="d-flex flex-column-reverse flex-sm-row justify-content-sm-end gap-2">
+
+        <a href="{% url 'hrd:employee_list' %}" class="btn btn-outline-secondary px-4">
+            Batal
+        </a>
+
+        <button type="submit" class="btn btn-primary px-4">
+            {% if is_edit %}
+                Simpan Perubahan
+            {% else %}
+                Tambah Karyawan
+            {% endif %}
+        </button>
+
+    </div>
+
+</form>
+
+{% endblock %}
+
+
+{% block extra_js %}
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+
+        /*
+         * ATURAN PEMBAGIAN KARTU (cocokkan dengan nama field di forms.py)
+         *
+         *  - Kartu "Data Karyawan"  : dari field pertama sampai field konfirmasi password.
+         *  - Kartu "Data BPJS"      : field yang namanya mengandung "bpjs".
+         *  - Kartu "Data Kontrak"   : field lain setelah konfirmasi password.
+         *
+         * Kalau form tidak punya field konfirmasi password (misalnya saat edit),
+         * kartu kontrak diisi field yang namanya cocok dengan CONTRACT_NAME.
+         */
+        const CONFIRM_NAME = /confirm|konfirmasi|password2|password_2/i;
+        const BPJS_NAME = /bpjs/i;
+        const CONTRACT_NAME = /contract|kontrak/i;
+
+
+        const wrappers = Array.from(document.querySelectorAll("#employee-form .form-field"));
+
+
+        /* Class Bootstrap untuk semua kontrol yang dirender Django */
+        wrappers.forEach(function (wrapper) {
+
+            const invalid = wrapper.hasAttribute("data-invalid");
+
+            wrapper.querySelectorAll("input, select, textarea").forEach(function (control) {
+
+                const type = (control.getAttribute("type") || "").toLowerCase();
+
+                if (type === "hidden") {
+                    return;
+                }
+
+                if (type === "checkbox" || type === "radio") {
+                    control.classList.add("form-check-input");
+                } else if (control.tagName === "SELECT") {
+                    control.classList.add("form-select");
+                } else {
+                    control.classList.add("form-control");
+                }
+
+                if (invalid) {
+                    control.classList.add("is-invalid");
+                }
+
+            });
+
+        });
+
+
+        /* Pindahkan field ke kartu yang sesuai */
+        const rows = {
+            employee: document.getElementById("row-employee"),
+            contract: document.getElementById("row-contract"),
+            bpjs: document.getElementById("row-bpjs")
+        };
+
+        const confirmIndex = wrappers.findIndex(function (wrapper) {
+            return CONFIRM_NAME.test(wrapper.dataset.name);
+        });
+
+        wrappers.forEach(function (wrapper, index) {
+
+            const name = wrapper.dataset.name;
+            let target = rows.employee;
+
+            if (BPJS_NAME.test(name)) {
+                target = rows.bpjs;
+            } else if (confirmIndex >= 0) {
+                if (index > confirmIndex) {
+                    target = rows.contract;
+                }
+            } else if (CONTRACT_NAME.test(name)) {
+                target = rows.contract;
+            }
+
+            target.appendChild(wrapper);
+
+        });
+
+
+        /* Tampilkan kartu kontrak dan BPJS hanya kalau ada isinya */
+        [["card-contract", rows.contract], ["card-bpjs", rows.bpjs]].forEach(function (pair) {
+
+            if (pair[1].children.length > 0) {
+                document.getElementById(pair[0]).classList.remove("d-none");
+            }
+
+        });
+
+    });
+</script>
+{% endblock %}

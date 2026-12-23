@@ -1,0 +1,196 @@
+{% extends "employee/base.html" %}
+
+{% block title %}
+Riwayat Izin - Karyawan
+{% endblock %}
+
+{% block content %}
+
+<!-- HEADER -->
+<div class="mb-4 d-flex flex-column flex-sm-row gap-3 align-items-sm-center justify-content-sm-between">
+
+    <div>
+        <h1 class="h3 fw-semibold mb-1">Riwayat Izin</h1>
+        <p class="text-secondary mb-0">Daftar pengajuan izin Anda.</p>
+    </div>
+
+</div>
+
+
+<!-- DATA -->
+<div class="card overflow-hidden">
+
+    <div class="card-header d-flex align-items-center gap-3">
+        <div class="section-icon d-flex align-items-center justify-content-center">
+            <i class="bi bi-file-earmark-text"></i>
+        </div>
+        <div class="lh-sm">
+            <h2 class="h6 fw-semibold mb-1">Daftar Pengajuan Izin</h2>
+            <small class="text-secondary">Pengajuan yang masih menunggu persetujuan dapat diedit.</small>
+        </div>
+    </div>
+
+
+    <div class="table-responsive">
+
+        <table class="table align-middle mb-0" style="min-width: 1000px;">
+
+            <thead>
+                <tr>
+                    <th style="width: 64px;">No</th>
+                    <th>Tanggal Mulai</th>
+                    <th>Tanggal Selesai</th>
+                    <th>Alasan</th>
+                    <th>Lampiran</th>
+                    <th>Status</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+
+
+            <tbody>
+
+                {% for permission in permissions %}
+
+                    <tr>
+
+                        <td class="text-nowrap text-secondary">
+                            {{ page_obj.start_index|add:forloop.counter0 }}
+                        </td>
+
+                        <td class="text-nowrap">{{ permission.start_date|date:"d/m/Y" }}</td>
+
+                        <td class="text-nowrap">{{ permission.end_date|date:"d/m/Y" }}</td>
+
+                        <td style="max-width: 280px;">
+                            <div class="clamp-2 text-secondary">{{ permission.reason }}</div>
+                        </td>
+
+                        <td>
+                            {% if permission.attachment %}
+                                <a href="{{ permission.attachment.url }}" target="_blank" class="btn btn-outline-secondary btn-sm text-nowrap">
+                                    Lihat File
+                                </a>
+                            {% else %}
+                                <span class="text-secondary">-</span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+
+                            {% if permission.status == "PENDING" %}
+
+                                <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis border border-warning-subtle fw-medium">Menunggu Persetujuan</span>
+
+                            {% elif permission.status == "APPROVED" %}
+
+                                <span class="badge rounded-pill bg-success-subtle text-success-emphasis border border-success-subtle fw-medium">Disetujui</span>
+
+                            {% elif permission.status == "REJECTED" %}
+
+                                <span class="badge rounded-pill bg-danger-subtle text-danger-emphasis border border-danger-subtle fw-medium">Ditolak</span>
+
+                                {% if permission.rejection_reason %}
+                                    <div class="alert alert-danger small py-2 px-3 mt-2 mb-0" style="min-width: 220px;">
+                                        <div class="fw-semibold mb-1">Alasan Penolakan</div>
+                                        <div>{{ permission.rejection_reason }}</div>
+                                    </div>
+                                {% endif %}
+
+                            {% endif %}
+
+                        </td>
+
+                        <td class="text-start">
+                            {% if permission.status == "PENDING" %}
+                                <a href="{% url 'employee:permission_edit' permission.pk %}" class="btn btn-outline-secondary btn-sm">
+                                    Edit
+                                </a>
+                            {% else %}
+                                <span class="text-secondary">-</span>
+                            {% endif %}
+                        </td>
+
+                    </tr>
+
+                {% empty %}
+
+                    <tr>
+                        <td colspan="7" class="text-center py-5">
+                            <i class="bi bi-inbox fs-1 text-secondary"></i>
+                            <p class="fw-medium mt-2 mb-1">Belum ada pengajuan izin.</p>
+                            <small class="text-secondary d-block mb-4">Pengajuan izin Anda akan muncul di sini.</small>
+                        </td>
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <!-- PAGINATION -->
+    {% if permissions.paginator.num_pages > 1 %}
+
+        <div class="card-footer bg-body-tertiary d-flex flex-column flex-sm-row gap-3 align-items-center justify-content-sm-between px-4 py-3">
+
+            <small class="text-secondary">
+                Menampilkan {{ permissions.start_index }} - {{ permissions.end_index }}
+                dari {{ permissions.paginator.count }} data
+            </small>
+
+            <ul class="pagination pagination-sm flex-wrap justify-content-center mb-0">
+
+                {% if permissions.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ permissions.previous_page_number }}{% if search %}&search={{ search|urlencode }}{% endif %}" aria-label="Sebelumnya">
+                            <i class="bi bi-chevron-left"></i>
+                        </a>
+                    </li>
+                {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link" aria-hidden="true"><i class="bi bi-chevron-left"></i></span>
+                    </li>
+                {% endif %}
+
+                {% with last=permissions.paginator.num_pages m1=permissions.number|add:"-1" p1=permissions.number|add:"1" m2=permissions.number|add:"-2" p2=permissions.number|add:"2" lm1=permissions.paginator.num_pages|add:"-1" %}
+                    {% for num in permissions.paginator.page_range %}
+                        {% if num == permissions.number %}
+                            <li class="page-item active" aria-current="page">
+                                <span class="page-link">{{ num }}</span>
+                            </li>
+                        {% elif num == 1 or num == last or num >= m1 and num <= p1 or num == 2 and m2 == 2 or num == lm1 and p2 == lm1 %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ num }}{% if search %}&search={{ search|urlencode }}{% endif %}">{{ num }}</a>
+                            </li>
+                        {% elif num == m2 and m2 > 2 or num == p2 and p2 < lm1 %}
+                            <li class="page-item disabled">
+                                <span class="page-link">&hellip;</span>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+                {% endwith %}
+
+                {% if permissions.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ permissions.next_page_number }}{% if search %}&search={{ search|urlencode }}{% endif %}" aria-label="Berikutnya">
+                            <i class="bi bi-chevron-right"></i>
+                        </a>
+                    </li>
+                {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link" aria-hidden="true"><i class="bi bi-chevron-right"></i></span>
+                    </li>
+                {% endif %}
+
+            </ul>
+
+        </div>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}

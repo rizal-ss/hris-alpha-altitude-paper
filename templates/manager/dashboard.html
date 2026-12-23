@@ -1,0 +1,165 @@
+{% extends "manager/base.html" %}
+
+{% block title %}
+Dashboard Manager
+{% endblock %}
+
+{% block content %}
+
+<!-- HEADER -->
+<div class="mb-4">
+    <h1 class="h3 fw-semibold mb-1">Dashboard Manager</h1>
+    <p class="text-secondary mb-0">Selamat datang, {{ request.user.username }}.</p>
+</div>
+
+
+<!-- STATISTIK -->
+<div class="row g-3 mb-4">
+
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-start justify-content-between gap-3">
+                    <div>
+                        <p class="text-secondary fw-medium small mb-2">Total Karyawan</p>
+                        <p class="display-6 fw-semibold mb-1">{{ total_employees }}</p>
+                        <small class="text-secondary">Seluruh data karyawan</small>
+                    </div>
+                    <div class="stat-icon d-flex align-items-center justify-content-center">
+                        <i class="bi bi-people"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-start justify-content-between gap-3">
+                    <div>
+                        <p class="text-secondary fw-medium small mb-2">Cuti Menunggu</p>
+                        <p class="display-6 fw-semibold mb-1">{{ pending_leaves }}</p>
+                        <small class="text-secondary">Menunggu persetujuan</small>
+                    </div>
+                    <div class="stat-icon d-flex align-items-center justify-content-center">
+                        <i class="bi bi-calendar-check"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-start justify-content-between gap-3">
+                    <div>
+                        <p class="text-secondary fw-medium small mb-2">Izin Menunggu</p>
+                        <p class="display-6 fw-semibold mb-1">{{ pending_permissions }}</p>
+                        <small class="text-secondary">Menunggu persetujuan</small>
+                    </div>
+                    <div class="stat-icon d-flex align-items-center justify-content-center">
+                        <i class="bi bi-file-earmark-text"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-start justify-content-between gap-3">
+                    <div>
+                        <p class="text-secondary fw-medium small mb-2">Total Pengajuan</p>
+                        <p class="display-6 fw-semibold mb-1">{{ total_requests }}</p>
+                        <small class="text-secondary">Cuti dan izin</small>
+                    </div>
+                    <div class="stat-icon d-flex align-items-center justify-content-center">
+                        <i class="bi bi-list-check"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+
+<!-- PENGAJUAN TERBARU -->
+<div class="card overflow-hidden">
+
+    <div class="card-header d-flex flex-wrap align-items-center gap-3">
+
+        <div class="section-icon d-flex align-items-center justify-content-center">
+            <i class="bi bi-clock-history"></i>
+        </div>
+
+        <div class="lh-sm">
+            <h2 class="h6 fw-semibold mb-1">Pengajuan Terbaru</h2>
+            <small class="text-secondary">Daftar pengajuan cuti dan izin terbaru.</small>
+        </div>
+
+    </div>
+
+
+    <div class="table-responsive">
+
+        <table class="table align-middle mb-0" style="min-width: 700px;">
+
+            <thead>
+                <tr>
+                    <th>Karyawan</th>
+                    <th>Jenis</th>
+                    <th>Tanggal</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for item in latest_requests %}
+
+                    <tr>
+
+                        <td class="fw-medium">{{ item.employee.name }}</td>
+
+                        <td class="text-secondary">{{ item.type }}</td>
+
+                        <td class="text-nowrap text-secondary">
+                            {{ item.start_date|date:"d/m/Y" }}{% if item.end_date != item.start_date %} s/d {{ item.end_date|date:"d/m/Y" }}{% endif %}
+                        </td>
+
+                        <td>
+                            {% if item.status == "PENDING" %}
+                                <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis border border-warning-subtle fw-medium">Menunggu Persetujuan</span>
+                            {% elif item.status == "APPROVED" %}
+                                <span class="badge rounded-pill bg-success-subtle text-success-emphasis border border-success-subtle fw-medium">Disetujui</span>
+                            {% elif item.status == "REJECTED" %}
+                                <span class="badge rounded-pill bg-danger-subtle text-danger-emphasis border border-danger-subtle fw-medium">Ditolak</span>
+                            {% endif %}
+                        </td>
+
+                    </tr>
+
+                {% empty %}
+
+                    <tr>
+                        <td colspan="4" class="text-center py-5">
+                            <i class="bi bi-inbox fs-1 text-secondary"></i>
+                            <p class="text-secondary mt-2 mb-0">Belum ada pengajuan cuti atau izin.</p>
+                        </td>
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+{% endblock %}
